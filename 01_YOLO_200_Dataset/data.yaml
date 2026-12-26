@@ -1,0 +1,14 @@
+# Dongba1800 - 200 Verified Labeled Manuscript Dataset (YOLO Format)
+path: .
+train: images
+val: images
+test: images
+
+nc: 1
+names: ['dongba_glyph']
+
+metadata:
+  total_images: 200
+  total_annotated_glyphs: 12884
+  avg_glyphs_per_page: 64.42
+  format: 'YOLO Normalized (class x_center y_center width height)'

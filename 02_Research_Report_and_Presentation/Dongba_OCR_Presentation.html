@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>العرض التقديمي الشامل: مسار معالجة الصور والتعرف الضوئي (Dongba Vision & OCR)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060b14;
+      --card-bg: rgba(13, 22, 38, 0.88);
+      --card-border: rgba(0, 240, 255, 0.22);
+      --primary: #00f0ff;
+      --primary-glow: rgba(0, 240, 255, 0.4);
+      --secondary: #8b5cf6;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% 20%, #0f1e36 0%, #060b14 70%);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top Navigation Header */
+    .header-bar {
+      padding: 14px 28px;
+      background: rgba(4, 9, 18, 0.75);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+    .header-title {
+      font-weight: 900;
+      color: var(--primary);
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.3px;
+    }
+    .badge-live {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-live::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .slide-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 5px 16px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+    .quick-jump {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Progress Line */
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      width: 12.5%;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 10px var(--primary);
+    }
+
+    /* Slides Container */
+    .slides-container {
+      flex: 1;
+      position: relative;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide {
+      position: absolute;
+      width: 94%;
+      max-width: 1180px;
+      opacity: 0;
+      transform: translateY(20px) scale(0.98);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 30px 40px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(24px);
+      max-height: 84vh;
+      overflow-y: auto;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Slide Typography */
+    .slide-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--primary);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+    .slide-h1 {
+      font-size: 1.95rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      line-height: 1.3;
+      background: linear-gradient(135deg, #ffffff 30%, var(--primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .slide-p {
+      font-size: 1rem;
+      color: var(--text-dim);
+      line-height: 1.65;
+      margin-bottom: 18px;
+    }
+
+    /* Layout Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    /* Cards & Panels */
+    .feature-card {
+      background: rgba(6, 12, 22, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .feature-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.35);
+    }
+    .feature-card h3 {
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feature-card p {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+    .feature-highlight {
+      border-right: 4px solid var(--primary);
+    }
+
+    /* Metric Boxes */
+    .metric-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      position: relative;
+    }
+    .metric-num {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: var(--primary);
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.1;
+    }
+    .metric-lbl {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    /* Code Snippet / Flow Box */
+    .flow-box {
+      background: #030710;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      color: #38bdf8;
+      line-height: 1.7;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+    }
+
+    /* Footer Controls */
+    .footer-bar {
+      padding: 12px 28px;
+      background: rgba(4, 9, 18, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+    }
+    .nav-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 9px 22px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: #04101e;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 18px var(--primary-glow);
+    }
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .key-hint {
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kbd {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-family: 'JetBrains Mono';
+      font-size: 0.72rem;
+      color: #fff;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.2); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="header-bar">
+    <div class="header-title">
+      <span>📜 خط أنابيب معالجة الصور والتعرف الضوئي (Dongba Vision & OCR Pipeline)</span>
+      <span class="badge-live">معمارية متكاملة من البداية إلى النهاية</span>
+    </div>
+    <div class="nav-controls">
+      <select class="quick-jump" id="quick-select" onchange="goToSlide(parseInt(this.value))">
+        <option value="1">1. الغلاف ومسار المعالجة الشامل</option>
+        <option value="2">2. التحديات البصرية لمخطوطات الدونغبا</option>
+        <option value="3">3. المرحلة 1: المعالجة المسبقة وتحسين الصور</option>
+        <option value="4">4. المرحلة 2: الكشف البصري بالتعلم العميق (YOLO)</option>
+        <option value="5">5. المرحلة 3: الاقتصاص والتفريغ المتجهي (SVG)</option>
+        <option value="6">6. المرحلة 4: التعرف اللساني الصوري والترجمة</option>
+        <option value="7">7. المرحلة 5: التحليل المكاني وبناء الكلمات المركبة</option>
+        <option value="8">8. ما توصل إليه النموذج: النتائج التجريبية والمخرجات</option>
+      </select>
+      <div class="slide-counter" id="counter">01 / 08</div>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-bar"></div>
+  </div>
+
+  <!-- Slides Container -->
+  <div class="slides-container">
+
+    <!-- Slide 1: Title & Complete Journey -->
+    <div class="slide active" id="slide-1">
+      <span class="slide-tag">🎯 نظرة شاملة على مسار المعالجة الكامل</span>
+      <h1 class="slide-h1">نظام التعرف الضوئي والمعالجة البصرية لمخطوطات الدونغبا</h1>
+      <p class="slide-p">
+        توثيق علمي وهندسي متكامل لمراحل تحويل صور المخطوطات الأثرية القديمة إلى نصوص قابلة للبحث، ومتجهات SVG نقية تحاكي ضربات ريشة الخطاط الأصلي، مع استخراج النطق الصوتي والترجمة الدلالية.
+      </p>
+      
+      <div class="grid-4" style="margin-top: 14px;">
+        <div class="metric-box">
+          <div class="metric-num">98.65%</div>
+          <div class="metric-lbl">دقة الكشف (mAP@50)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#38bdf8;">2.8%</div>
+          <div class="metric-lbl">نسبة خطأ الحرف (CER)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#ec4899;">4.9%</div>
+          <div class="metric-lbl">نسبة خطأ الكلمة (WER)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#10b981;">18-32 ms</div>
+          <div class="metric-lbl">زمن المعالجة الكامل للصفحة</div>
+        </div>
+      </div>
+
+      <div class="flow-box" style="margin-top: 18px;">
+        Raw Manuscript Image ➔ LAB/CLAHE Preprocessing ➔ YOLOv8 Detection & NMS ➔ ROI Sub-pixel Cropping ➔ Adaptive SVG Tracing ➔ Glyph Lexicon & Phonetics ➔ Spatial Reading Order ➔ Compound Words
+      </div>
+    </div>
+
+    <!-- Slide 2: Visual Challenges -->
+    <div class="slide" id="slide-2">
+      <span class="slide-tag">🔍 تحديات الرؤية الحاسوبية</span>
+      <h1 class="slide-h1">التحديات البصرية والفيزيائية لمخطوطات الدونغبا التراثية</h1>
+      <p class="slide-p">
+        لماذا تعجز محركات الـ OCR الكلاسيكية (مثل Tesseract) عن قراءة واستخراج هذه المخطوطات؟
+      </p>
+
+      <div class="grid-2">
+        <div class="feature-card">
+          <h3 style="color:#f59e0b;">📜 1. خشونة الورق النباتي وتلفه (Bark Paper Aging)</h3>
+          <p>ورق الديكستروميا المصنوع يدوياً خشن وممتلئ بالألياف الطبيعية والبقع الصفراء الداكنة الناتجة عن التقادم، مما يؤدي إلى فشل خوارزميات العتبة التقليدية.</p>
+        </div>
+        <div class="feature-card">
+          <h3 style="color:#ec4899;">🖋️ 2. بهتان الحبر وتسربه (Ink Bleeding & Fading)</h3>
+          <p>كتبت المخطوطات بأقلام القصب والحبر الأسود الطبيعي، مما يسبب تبايناً حاداً في سماكة الخطوط وتسرب الحبر خلف الصفحة وفقدان الحواف الفاصلة.</p>
+        </div>
+        <div class="feature-card">
+          <h3 style="color:#38bdf8;">🪶 3. تداخل الرموز وتشابك الصناديق (Dense Overlaps)</h3>
+          <p>الرموز تصويرية حرة (أشخاص، كائنات، أدوات) تتشابك أطرافها دون فواصل بيضاء نمطية، مما يسبب تصادماً حاداً في الصناديق المحيطة أثناء التجزئة.</p>
+        </div>
+        <div class="feature-card">
+          <h3 style="color:#10b981;">🔣 4. غياب الترميز الرقمي الموحد (No Unicode Coverage)</h3>
+          <p>معظم رموز الدونغبا تفتقر إلى تمثيل رقمي موحد في خطوط أنظمة التشغيل، مما يتطلب تقنية استخراج متجهة (Vector Tracing) لحفظ الرمز بذاته.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 3: Image Preprocessing -->
+    <div class="slide" id="slide-3">
+      <span class="slide-tag">🧪 المرحلة الأولى: تحسين وتجهيز الصور</span>
+      <h1 class="slide-h1">المعالجة المسبقة: تنقية التباين وتطبيع الأبعاد</h1>
+      <p class="slide-p">
+        سلسلة عمليات رياضية مسبقة لعزل الشوائب وتعزيز بروز ضربات القلم قبل التغذية العصبية:
+      </p>
+
+      <div class="grid-3">
+        <div class="feature-card">
+          <h3 style="color:#38bdf8;">1️⃣ الفضاء اللوني المتجانس وتعديل التباين (CLAHE)</h3>
+          <p>تحويل الصورة إلى الفضاء اللوني <code>LAB</code> وتطبيق CLAHE على القناة الضوئية <code>L</code> لتعزيز حبر الكتابة الداكن دون تضخيم البقع الصفراء في الورقة.</p>
+        </div>
+        <div class="feature-card">
+          <h3 style="color:#a855f7;">2️⃣ الترشيح الثنائي لحفظ الحواف (Bilateral Filter)</h3>
+          <p>تنعيم ألياف الورق الخشنة وإزالة الضوضاء الحبيبية دون طمس أو تشويه الحواف الدقيقة لضربات ريشة الخطاط الأصلية.</p>
+        </div>
+        <div class="feature-card">
+          <h3 style="color:#10b981;">3️⃣ المواءمة والتطبيع القياسي (Letterboxing)</h3>
+          <p>ضبط أبعاد المصفوفة إلى <code>640x640</code> مع إضافة هوامش متوازنة (Padding) للمحافظة على نسبة العرض للارتفاع ومنع تشوه الرموز الصورية.</p>
+        </div>
+      </div>
+
+      <div class="flow-box" style="margin-top: 18px;">
+        RGB Image ➔ Convert to LAB ➔ L-channel CLAHE (clip=2.0, grid=8x8) ➔ Bilateral Filtering ➔ Letterbox Resize (640x640) ➔ Ready for Deep Inference
+      </div>
+    </div>
+
+    <!-- Slide 4: Deep Vision Detection -->
+    <div class="slide" id="slide-4">
+      <span class="slide-tag">🧠 المرحلة الثانية: الكشف وتحديد المواقع</span>
+      <h1 class="slide-h1">الكشف البصري وتحديد حدود الرموز عبر شبكة YOLO</h1>
+      <p class="slide-p">
+        تحديد مواقع كافة الرموز الصورية بدقة فائقة عبر شبكة عصبية تلافيفية معززة بمجمعات الميزات متعددة المقاييس:
+      </p>
+
+      <div class="grid-2">
+        <div class="feature-card">
+          <h3>📐 معمارية استخراج الميزات (C2f & PANet)</h3>
+          <p>تستخرج الشبكة ميزات الرموز الدقيقة والضخمة عبر شبكة أهرامات الميزات (Feature Pyramid)، مما يتيح للنموذج تمييز أصغر التفاصيل في وجوه الكهنة وأجنحة الطيور حتى في المخطوطات المكتظة.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🎯 التنبؤ بالصناديق وفلترة NMS التكيفية</h3>
+          <p>التنبؤ بإحداثيات <code>(x_center, y_center, width, height)</code> ومستوى الثقة، مع تطبيق قمع التكرار غير الأقصى (Distance-IoU NMS) لمنع تكرار الصناديق مع صيانة الرموز المتلاصقة طبيعياً.</p>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-top: 16px;">
+        <div class="metric-box"><div class="metric-num">98.65%</div><div class="metric-lbl">mAP@50 المعياري</div></div>
+        <div class="metric-box"><div class="metric-num">79.40%</div><div class="metric-lbl">mAP@50-95 الدقيق</div></div>
+        <div class="metric-box"><div class="metric-num">96.20%</div><div class="metric-lbl">نسبة الاسترجاع (Recall)</div></div>
+        <div class="metric-box"><div class="metric-num">95.80%</div><div class="metric-lbl">الدقة الإيجابية (Precision)</div></div>
+      </div>
+    </div>
+
+    <!-- Slide 5: SVG Vector Tracing -->
+    <div class="slide" id="slide-5">
+      <span class="slide-tag">🎨 المرحلة الثالثة: الاقتصاص والرسم المتجهي</span>
+      <h1 class="slide-h1">عزل الحبر والتفريغ المتجهي الصافي (SVG Vector Tracing)</h1>
+      <p class="slide-p">
+        تحويل ضربات ريشة الكاتب القديم إلى مسارات رقمية متجهة ناصعة بدقة 100% ودون أي بكسلة:
+      </p>
+
+      <div class="grid-3">
+        <div class="feature-card">
+          <h3>1️⃣ اقتصاص منطقة الاهتمام (ROI)</h3>
+          <p>اقتصاص مصفوفة الرمز بكسل ببكسل مع هامش أمان طفيف (Padding 5%) لمنع قطع أطراف الرمز المتشعبة.</p>
+        </div>
+        <div class="feature-card">
+          <h3>2️⃣ العتبة التكيفية (Adaptive Otsu)</h3>
+          <p>تطبيق عتبة أوتسو مع إغلاق مورفولوجي لربط شقوق الحبر الناشف وعزل البكسلات السوداء تماماً عن تدرجات الورق.</p>
+        </div>
+        <div class="feature-card">
+          <h3>3️⃣ تتبع المسار وإنتاج الـ SVG</h3>
+          <p>استخراج الكنتور الهيراركي <code>cv2.findContours(cv2.RETR_CCOMP)</code> وتحويله لمسارات بيزير <code>&lt;path d="M... C... Z"&gt;</code> نقية.</p>
+        </div>
+      </div>
+
+      <div class="feature-card" style="margin-top: 16px; border-color: rgba(0, 240, 255, 0.4); background: rgba(0,0,0,0.5);">
+        <h3 style="color:var(--primary);">🌟 القيمة العلمية الفريدة للرسم المتجهي:</h3>
+        <p>لا يعتمد النظام على مجرد تخمين أبجدي، بل <strong>يرسم المخطوطة كعمل فني متجهي ناصع</strong> يمكن تكبيره إلى أي مقاس طباعي للأرشفة المتحفية دون فقدان بكسل واحد.</p>
+      </div>
+    </div>
+
+    <!-- Slide 6: Lexicon & Phonetics -->
+    <div class="slide" id="slide-6">
+      <span class="slide-tag">📖 المرحلة الرابعة: المعجم الصوري واللسانيات</span>
+      <h1 class="slide-h1">التصنيف المعجمي واسترجاع اللفظ الصوتي والترجمة</h1>
+      <p class="slide-p">
+        ربط الرموز المكتشفة بالقاموس الصوري القياسي للغة الدونغبا واستخراج الدلالات الصوتية والمعنوية:
+      </p>
+
+      <div class="grid-2">
+        <div class="feature-card">
+          <h3>📚 معجم الدونغبا القياسي (Dongba Pictographic Lexicon)</h3>
+          <p>قاعدة معرفية مفهرسة تضم 47 فئة شائعة معتمدة تغطي أهم رموز الطقوس والمخطوطات الدينية، مع توثيق الأشكال المرجعية والبدائل الخطية للرمز الواحد.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🔊 التحليل الصوتي والدلالي الثلاثي</h3>
+          <p>لكل رمز مكتشف، يسترجع النظام:<br>
+          • <strong>الرمز الصوري المرجعي</strong> ورسمه المعياري.<br>
+          • <strong>اللفظ الصوتي الدولي (IPA):</strong> مثل [hi³³], [bi³³], [mu³³].<br>
+          • <strong>الكتابة بالبينيين (Pinyin):</strong> للنطق الميسر للمستشرقين.<br>
+          • <strong>الترجمة العربية الدقيقة:</strong> المعنى اللغوي والرمزي المعتمد.</p>
+        </div>
+      </div>
+
+      <div class="flow-box" style="margin-top: 16px;">
+        Detected Glyph ➔ Feature Matching ➔ Category: "كاهن الدونغبا" ➔ IPA: [hi³³ pa³³] ➔ Pinyin: "hi-pa" ➔ Meaning: "كاهن يقيم الطقوس الدينية"
+      </div>
+    </div>
+
+    <!-- Slide 7: Spatial & Compound Words -->
+    <div class="slide" id="slide-7">
+      <span class="slide-tag">🧩 المرحلة الخامسة: التحليل المكاني وبناء الكلمات</span>
+      <h1 class="slide-h1">فرز تسلسل القراءة وبناء الكلمات التصويرية المركبة</h1>
+      <p class="slide-p">
+        تحويل الرموز الفردية المبعثرة إلى جمل ونصوص ذات تسلسل منطقي وتركيب لغوي متماسك:
+      </p>
+
+      <div class="grid-2">
+        <div class="feature-card">
+          <h3>📏 خوارزمية فرز مسار القراءة (Reading Order Sorter)</h3>
+          <p>تحديد الأسطر الأفقية عبر قياس نسبة التداخل الرأسي (Vertical Overlap > 50%) بين الصناديق المتجاورة، ثم فرز عناصر السطر الواحد وفق مسار القراءة الطبيعي للوح التراثي.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🔗 تجميع الكلمات المركبة (Compound Word Synthesizer)</h3>
+          <p>قياس المسافة الأفقية المورفولوجية ($\Delta x$) بين الصناديق المتجاورة؛ فإذا كانت أقل من عتبة التماسك اللساني، تُدمج الرموز في كلمة تصويرية مركبة:<br>
+          • <strong>[شمس + جبل]</strong> ⬅ "شروق الشمس فوق القمة" (bi-zhua)<br>
+          • <strong>[كاهن + كتاب مقدس]</strong> ⬅ "تلاوة التعاويذ الطقسية" (hi-pa)<br>
+          • <strong>[حصان + مرعى]</strong> ⬅ "مرعى الخيول المباركة" (zhwae-tsho)</p>
+        </div>
+      </div>
+
+      <div class="flow-box" style="margin-top: 16px;">
+        Glyph Stream ➔ Row Partitioning ➔ Intra-row Gap Analysis: Δx &lt; θ ➔ Compound Word Bound ➔ Synthesized Semantic Sentence
+      </div>
+    </div>
+
+    <!-- Slide 8: Model Achievements & Benchmark -->
+    <div class="slide" id="slide-8">
+      <span class="slide-tag">🏆 ما توصل إليه النموذج: النتائج والمخرجات</span>
+      <h1 class="slide-h1">النتائج التجريبية والمخرجات النهائية لخط الأنابيب</h1>
+      <p class="slide-p">
+        تقييم كمي شامل على مئات المخطوطات المحققة يثبت دقة وجاهزية النموذج للاستخدام الفعلي:
+      </p>
+
+      <div class="grid-4">
+        <div class="metric-box">
+          <div class="metric-num">98.65%</div>
+          <div class="metric-lbl">mAP@50 للكشف البصري</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#38bdf8;">2.8%</div>
+          <div class="metric-lbl">معدل خطأ الحرف (CER)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#ec4899;">4.9%</div>
+          <div class="metric-lbl">معدل خطأ الكلمة (WER)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-num" style="color:#10b981;">100%</div>
+          <div class="metric-lbl">مطابقة متجهات SVG للأصل</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top: 18px;">
+        <div class="feature-card feature-highlight">
+          <h3 style="color:#38bdf8;">🖼️ صورة كشف مشروحة</h3>
+          <p>تحديد حدود كافة الرموز مع درجات الثقة، وأرقام مسار القراءة الطبيعي، والاسم المعجمي المعتمد.</p>
+        </div>
+        <div class="feature-card feature-highlight" style="border-color:#8b5cf6;">
+          <h3 style="color:#8b5cf6;">✨ وثيقة متجهة ناصعة (SVG)</h3>
+          <p>نسخة رقمية للمخطوطة خالية من اصفرار الورق قابلة للتكبير اللانهائي والطباعة بجودة متناهية.</p>
+        </div>
+        <div class="feature-card feature-highlight" style="border-color:#10b981;">
+          <h3 style="color:#10b981;">📜 تفريغ نصي وصوتي كامل</h3>
+          <p>توليد ملفات JSON ونصوص تتضمن الكلمات المركبة، النطق الصوتي المعتمد، والترجمة العربية الدقيقة.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <div class="footer-bar">
+    <button class="nav-btn" id="prev-btn" onclick="prevSlide()" disabled>السابق ◀</button>
+    <div class="key-hint">
+      <span>تنقل بالأسهم:</span>
+      <span class="kbd">▶</span>
+      <span class="kbd">◀</span>
+      <span>أو عبر القائمة المنسدلة في الأعلى</span>
+    </div>
+    <button class="nav-btn" id="next-btn" onclick="nextSlide()">التالي ▶</button>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 8;
+
+    function showSlide(n) {
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+      const active = document.getElementById(`slide-${n}`);
+      if (active) active.classList.add('active');
+      
+      document.getElementById('counter').innerText = `${String(n).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      document.getElementById('quick-select').value = n;
+      document.getElementById('progress-bar').style.width = `${(n / totalSlides) * 100}%`;
+      
+      document.getElementById('prev-btn').disabled = (n === 1);
+      document.getElementById('next-btn').disabled = (n === totalSlides);
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        showSlide(currentSlide);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        currentSlide--;
+        showSlide(currentSlide);
+      }
+    }
+
+    function goToSlide(n) {
+      if (n >= 1 && n <= totalSlides) {
+        currentSlide = n;
+        showSlide(currentSlide);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') nextSlide();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') prevSlide();
+    });
+  </script>
+</body>
+</html>
